@@ -6,7 +6,7 @@
     "upstream/orca-agent-deck/packages/*"
   ],
   "scripts": {
-    "build:backend": "bun --cwd backend run build",
+    "build:backend": "bun run --cwd backend build",
     "build:plugin": "dotnet build OrcaDeckPlugin/src/OrcaDeckPlugin.csproj -c Release",
     "build": "bun run build:backend && bun run build:plugin"
   },
