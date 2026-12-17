@@ -1,0 +1,65 @@
+{
+  "lockfileVersion": 2,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "orca-logi-deck",
+    },
+    "backend": {
+      "name": "orca-logi-deck-backend",
+      "version": "1.0.0",
+      "dependencies": {
+        "@orca-agent-deck/adapter-bridge": "workspace:*",
+        "@orca-agent-deck/adapter-cli": "workspace:*",
+        "@orca-agent-deck/adapter-runtime": "workspace:*",
+        "@orca-agent-deck/core": "workspace:*",
+        "@orca-agent-deck/window-raiser": "workspace:*",
+        "zod": "^3.23.8",
+      },
+    },
+    "upstream/orca-agent-deck/packages/adapter-bridge": {
+      "name": "@orca-agent-deck/adapter-bridge",
+      "version": "0.0.0",
+      "dependencies": {
+        "@orca-agent-deck/core": "workspace:*",
+      },
+    },
+    "upstream/orca-agent-deck/packages/adapter-cli": {
+      "name": "@orca-agent-deck/adapter-cli",
+      "version": "0.0.0",
+      "dependencies": {
+        "@orca-agent-deck/core": "workspace:*",
+      },
+    },
+    "upstream/orca-agent-deck/packages/adapter-runtime": {
+      "name": "@orca-agent-deck/adapter-runtime",
+      "version": "0.0.0",
+      "dependencies": {
+        "@orca-agent-deck/adapter-cli": "workspace:*",
+      },
+    },
+    "upstream/orca-agent-deck/packages/core": {
+      "name": "@orca-agent-deck/core",
+      "version": "0.0.0",
+    },
+    "upstream/orca-agent-deck/packages/window-raiser": {
+      "name": "@orca-agent-deck/window-raiser",
+      "version": "0.0.0",
+    },
+  },
+  "packages": {
+    "@orca-agent-deck/adapter-bridge": ["@orca-agent-deck/adapter-bridge@workspace:upstream/orca-agent-deck/packages/adapter-bridge"],
+
+    "@orca-agent-deck/adapter-cli": ["@orca-agent-deck/adapter-cli@workspace:upstream/orca-agent-deck/packages/adapter-cli"],
+
+    "@orca-agent-deck/adapter-runtime": ["@orca-agent-deck/adapter-runtime@workspace:upstream/orca-agent-deck/packages/adapter-runtime"],
+
+    "@orca-agent-deck/core": ["@orca-agent-deck/core@workspace:upstream/orca-agent-deck/packages/core"],
+
+    "@orca-agent-deck/window-raiser": ["@orca-agent-deck/window-raiser@workspace:upstream/orca-agent-deck/packages/window-raiser"],
+
+    "orca-logi-deck-backend": ["orca-logi-deck-backend@workspace:backend"],
+
+    "zod": ["zod@3.25.76", "", {}, "sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ=="],
+  }
+}

@@ -1,0 +1,35 @@
+# ==================================================================================================
+# GENERAL SETTINGS
+# ==================================================================================================
+
+type: plugin4
+name: OrcaDeck
+displayName: Agent Deck for Orca
+description: Live Orca AI agent & bot status, attention counter, and quick pane switching on your Logi MX Keypad.
+pluginFileName: OrcaDeckPlugin.dll
+version: 1.0
+author: lucahost
+copyright: Copyright © 2026 Luca Hostettler. All rights reserved.
+
+# ==================================================================================================
+# PLUGIN PROPERTIES
+# ==================================================================================================
+
+pluginFolderMac: bin
+
+supportedDevices:
+    # LoupedeckCtFamily covers MX Creative Console / Keypad as well as Loupedeck CT, Live, and Live S.
+    - LoupedeckCtFamily
+
+pluginCapabilities: []
+
+minimumLoupedeckVersion: 6.4
+
+# ==================================================================================================
+# LICENSE & LINKS
+# ==================================================================================================
+
+license: MIT
+licenseUrl: https://opensource.org/licenses/MIT
+homePageUrl: https://github.com/lucahost/orca-logi-deck
+supportPageUrl: https://github.com/lucahost/orca-logi-deck/issues

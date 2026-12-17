@@ -1,0 +1,17 @@
+{
+  "name": "orca-logi-deck-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun build src/index.ts --target=node --format=esm --outfile=../OrcaDeckPlugin/src/backend/orca-deck-backend.mjs"
+  },
+  "dependencies": {
+    "@orca-agent-deck/adapter-bridge": "workspace:*",
+    "@orca-agent-deck/adapter-cli": "workspace:*",
+    "@orca-agent-deck/adapter-runtime": "workspace:*",
+    "@orca-agent-deck/core": "workspace:*",
+    "@orca-agent-deck/window-raiser": "workspace:*",
+    "zod": "^3.23.8"
+  }
+}

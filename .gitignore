@@ -1,0 +1,7 @@
+node_modules/
+OrcaDeckPlugin/bin/
+OrcaDeckPlugin/src/obj/
+OrcaDeckPlugin/src/bin/
+OrcaDeckPlugin/src/backend/orca-deck-backend.mjs
+OrcaDeck.lplug4
+.DS_Store
