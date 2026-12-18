@@ -14,6 +14,7 @@ namespace Loupedeck.OrcaDeckPlugin.Actions
                 description: "Shows Orca Agent Deck connection health; press to refresh",
                 groupName: "Overview")
         {
+            this.IsWidget = true;
         }
 
         protected override Boolean OnLoad()
@@ -50,6 +51,6 @@ namespace Loupedeck.OrcaDeckPlugin.Actions
             String.Empty;
 
         protected override BitmapImage GetCommandImage(String actionParameter, PluginImageSize imageSize) =>
-            this._backend?.GetImage("status") ?? FallbackSvgs.InfoPlaceholder("STATUS", "Starting...", "#88C0D0");
+            this._backend?.GetImage("status", imageSize) ?? FallbackSvgs.InfoPlaceholder("STATUS", "Starting...", "#88C0D0", imageSize);
     }
 }

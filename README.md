@@ -1,27 +1,29 @@
 # Agent Deck for Orca — Logi MX Keypad Plugin
 
-A **Logi Actions SDK** plugin for **Logi Options+** that brings [1am/orca-agent-deck](https://github.com/1am/orca-agent-deck) to the **Logitech MX Creative Keypad** (and compatible Loupedeck / MX Creative Console devices) — with added first-class support for **Orca Bots** and **structured Chat sessions**.
+A **Logi Actions SDK** plugin for **Logi Options+** that brings [1am/orca-agent-deck](https://github.com/1am/orca-agent-deck) to the **Logitech MX Creative Keypad** (and compatible Loupedeck / MX Creative Console devices) — with full-bleed LCD cards, **local & remote/paired-server Orca Bots**, **Needs You** rollup across bot items & child workers, and an interactive **3-level Bot Deck Dynamic Folder** where you can answer bot decision prompts straight from the keypad.
 
 ## Features
 
-- **Pane Keys (`Pane 1` – `Pane 9`)** for your 3×3 MX Creative Keypad:
-  - Live SVG status rendering directly from `orca-agent-deck` (working spinner, needs input, awaiting reply, done, error, offline) in **Graphite**, **Jewel**, and **Classic** themes (plus **High Contrast**).
-  - **Tap** to focus the mapped pane and bring Orca to the front (or select that key while Orca's Agent Deck sidebar panel is open).
-  - **Hold (~1 s)** to open or toggle Orca's **Agent Deck** sidebar panel right at that key.
-- **Orca Bots & Structured Chat Sessions**:
-  - Assign your **Orca Bots** (`folder-workspace` bot homes) and **structured Chat sessions** right onto keypad buttons alongside CLI terminals.
-  - Bots appear grouped right at the top of Orca's key picker under **Bots**, support **"Use the focused pane"**, show live agent states & focus highlights, and jump straight to the bot chat via `terminal.reveal`.
-- **Overview & Utility Keys**:
-  - **Attention** — counts urgent / unread finished panes (including Bots) and jumps to the next one on press.
-  - **Status** — shows Orca connection & setup health; press to refresh.
-  - **Open Orca Panel** — one-tap toggle for Orca's right-sidebar Agent Deck panel.
-  - **Cycle Key Theme** & **Toggle High Contrast** — switch key appearance directly from the keypad (synced with Orca's Theme selector).
-- **Works directly with the official Orca plugin** (`1am/orca-agent-deck`) over Bridge v2 (`~/.orca-deck/bridge.sock`) — no fork of the Orca-side plugin required.
+- **Full-Bleed MX Keypad Cards**:
+  - Uses Logi Actions SDK widget rendering (`IsWidget = true` + native `BitmapBuilder` rasterization) so every key fills its entire 116×116 backlit LCD button edge-to-edge — no shrunk icon box or redundant `"Pane 1"` bottom text.
+  - Instant peripheral-vision state colors: **amber-orange** (`NEEDS YOU`), **cobalt blue** + spinner (`WORKING`), **emerald green** (`done`), **crimson** (`ERROR`), **violet** (`AWAITING REPLY`), and crisp white border on the focused pane.
+- **Interactive `Orca Bot Deck` Dynamic Folder (`PluginDynamicFolder`)**:
+  - Drop one **`Orca Bot Deck`** button on your keypad to drill into a live 3-level workspace:
+    1. **All Bots**: Every local and remote/paired-server Bot (sorted `Needs You` first, then `Working`, then `Done`) plus a 1-tap `ANSWER NOW` jump button and `<` / `>` hardware pagination.
+    2. **Inside a Bot**: All `Needs You` items (`#num` + option count), active child workers (`WORKING` + spinner, tap to reveal that worker pane in Orca), and `Waiting` items.
+    3. **Answer Decision Prompts on Hardware**: Displays every structured reply option from the bot's question with a **`★ REC`** emerald-gold highlight on the recommended choice, 2-tap confirm (`TAP AGAIN TO SEND`), multi-decision support, and automatic reply delivery via `orca agent send`.
+- **Local & Remote / Paired-Server Bots & Structured Chats**:
+  - Aggregates each Bot's effective state across `bots.items.list` (`needs_you` items), secondary agents inside the bot folder, and child worktree workers (`workspaceLineage`) — updating both the Bot's Pane key and the **Attention** counter.
+  - Polls connected paired remote Orca servers (`--environment`) in the background so remote Bots appear right alongside local Bots in both Orca's Agent Deck sidebar picker and `Orca Bot Deck`.
+- **Works directly with the official Orca plugin** (`1am/orca-agent-deck`) over Bridge v2 (`~/.orca-deck/bridge.sock`).
 
 ## Architecture
 
-- **`OrcaDeckPlugin/`** (.NET 10 / C#): Logi Actions SDK plugin loaded by `LogiPluginService`. Embeds the bundled Node backend as a .NET resource, extracts it to `~/.orca-deck/runtime/orca-deck-backend.mjs` at startup, communicates over NDJSON stdio, and renders incoming SVGs via `BitmapImage.TryCreateFromSvg`.
-- **`backend/`** (TypeScript, bundled via Bun): Reuses `@orca-agent-deck/core`, `adapter-runtime`, `adapter-cli`, `adapter-bridge`, and `window-raiser`, wrapped with [chat-bot-adapter.ts](backend/src/chat-bot-adapter.ts) to expose Orca Bots and structured Chat sessions.
+- **`OrcaDeckPlugin/`** (.NET 10 / C#): Logi Actions SDK plugin loaded by `LogiPluginService`. Embeds the bundled Node backend as a .NET resource, extracts it to `~/.orca-deck/runtime/orca-deck-backend.mjs` at startup, communicates over NDJSON stdio, and rasterizes incoming SVGs full-bleed via `BitmapBuilder`.
+- **`backend/`** (TypeScript, bundled via Bun): Reuses `@orca-agent-deck/core`, `adapter-runtime`, `adapter-cli`, `adapter-bridge`, and `window-raiser`, extended with:
+  - [chat-bot-adapter.ts](backend/src/chat-bot-adapter.ts) — local & remote Bots, structured chats, `needs_you` item + child worker rollup, `terminal.reveal`, and `orca agent send`.
+  - [mx-renderer.ts](backend/src/mx-renderer.ts) — full-bleed MX Creative Keypad SVG card renderer.
+  - [folder-controller.ts](backend/src/folder-controller.ts) — 3-level Dynamic Folder state machine & option confirmation flow.
 
 ## Requirements
 
@@ -47,10 +49,10 @@ logiplugintool verify ./OrcaDeck.lplug4
 
 ### Enabling in Logi Options+
 
-Because local builds are unsigned:
+Because local/GitHub builds are unsigned:
 1. Open **Logi Options+** → **Plugins** (or enable **Developer Mode** in Logi Options+ Settings) and toggle **Agent Deck for Orca** **ON**.
-2. Open your **MX Creative Keypad** layout in Logi Options+ and drag `Pane 1`–`Pane 9`, `Attention`, `Status`, `Open Orca Panel`, or `Cycle Key Theme` onto your keys.
-3. Open **Orca**, open the **Agent Deck** sidebar panel (press `Cmd+Alt+K` or hold any Pane key), and assign your Bots, Chat sessions, or Terminal panes to keys 1–9.
+2. Drag **`Orca Bot Deck`** (under **Dynamic Folders**) and/or **`Pane 1`–`Pane 9`**, **`Attention`**, **`Status`**, **`Open Orca Panel`**, **`Cycle Key Theme`** onto your MX Creative Keypad.
+3. Open **Orca**, open the **Agent Deck** sidebar panel (`Cmd+Alt+K` or hold any Pane key), and assign your Bots, Chats, or Terminal panes to keys 1–9.
 
 ## Credits & License
 

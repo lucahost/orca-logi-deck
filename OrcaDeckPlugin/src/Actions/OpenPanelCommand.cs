@@ -14,6 +14,7 @@ namespace Loupedeck.OrcaDeckPlugin.Actions
                 description: "Opens or toggles the Agent Deck sidebar panel in Orca",
                 groupName: "Controls")
         {
+            this.IsWidget = true;
         }
 
         protected override Boolean OnLoad()
@@ -31,6 +32,6 @@ namespace Loupedeck.OrcaDeckPlugin.Actions
             String.Empty;
 
         protected override BitmapImage GetCommandImage(String actionParameter, PluginImageSize imageSize) =>
-            FallbackSvgs.InfoPlaceholder("ORCA", "Panel", "#81A1C1");
+            FallbackSvgs.OpenPanelCard(imageSize);
     }
 }

@@ -16,16 +16,10 @@ import {
   HoldGestures,
   KeyTheme,
   MappingStore,
-  attentionInfo,
   deckLayout,
   doctorInfo,
-  driftClock,
-  driftSeed,
-  renderInfoKey,
-  renderKey,
   runChecks,
   spinnerAdvances,
-  statusInfo,
   tmuxMissingVars,
   type DeckHostInfo,
   type DoctorFacts,
@@ -50,6 +44,8 @@ import {
 } from '@orca-agent-deck/adapter-runtime';
 import { makeRaiser } from '@orca-agent-deck/window-raiser';
 import { ChatAndBotAdapter } from './chat-bot-adapter.ts';
+import { BotFolderController } from './folder-controller.ts';
+import { renderMxAttentionKey, renderMxPaneKey, renderMxStatusKey } from './mx-renderer.ts';
 
 // ---------------------------------------------------------------------------
 // NDJSON IPC on stdout / stdin (keeps stdout strictly for structured messages)
@@ -59,6 +55,8 @@ const rawStdoutWrite = process.stdout.write.bind(process.stdout);
 type OutMessage =
   | { type: 'ready'; cols: number; rows: number; keyCount: number }
   | { type: 'image'; key: string; svg: string }
+  | { type: 'folderLayout'; actions: string[] }
+  | { type: 'folderClose' }
   | { type: 'appearance'; keyTheme: KeyTheme; highContrast: boolean }
   | { type: 'log'; level: 'info' | 'warn' | 'error'; message: string };
 
@@ -263,8 +261,12 @@ const orca = createRuntimeAdapter({
 orca.revealLocal = process.platform === 'win32';
 orca.diag = (m) => log.info(m);
 
-const orcaWithBots = new ChatAndBotAdapter(orca, runtime, (m) => log.info(m));
-const deck = new DeckController(new BridgedAdapter(orcaWithBots, statusFeed), store, raise);
+const orcaWithBots = new ChatAndBotAdapter(
+  new BridgedAdapter(orca, statusFeed),
+  runtime,
+  (m) => log.info(m),
+);
+const deck = new DeckController(orcaWithBots, store, raise);
 deck.diag = (m) => log.info(m);
 
 // Bind each MX slot to its 3x3 coordinate so reinstalls/host switches preserve mappings.
@@ -348,14 +350,6 @@ function emitSvgIfChanged(key: string, svg: string): void {
   emit({ type: 'image', key, svg });
 }
 
-function renderOptionsBase() {
-  return {
-    size: 144 as const,
-    theme: appearanceState.keyTheme,
-    highContrast: appearanceState.highContrast,
-  };
-}
-
 function repaintPaneKeys(): void {
   const now = Date.now();
   let working = 0;
@@ -363,7 +357,6 @@ function repaintPaneKeys(): void {
     if (views.get(slot)?.state === 'working') working++;
   }
   if (spinnerAdvances(tick, working)) spin++;
-  const t = driftClock(now, KEY_COUNT);
 
   for (const k of ALL_KEYS) {
     const slot = slotIdOfKey(k);
@@ -371,39 +364,35 @@ function repaintPaneKeys(): void {
     if (!v) continue;
     const hint = hints.get(slot);
     if (hint && hint.until <= now) hints.delete(slot);
-    const shown = hint && hint.until > now && hint.text ? { ...v, label: hint.text } : v;
-    const svg = renderKey(
-      { ...shown, keyNumber: String(k) },
-      {
-        ...renderOptionsBase(),
-        spin,
-        drift: { t, seed: driftSeed(slot) },
-      },
-    );
+    const activeHint = hint && hint.until > now && hint.text ? hint.text : undefined;
+    const paneKey = deck.slotConfig(slot).paneKey;
+    const botMeta = paneKey ? orcaWithBots.botMetaByPane.get(paneKey) : undefined;
+    const svg = renderMxPaneKey({
+      keyNumber: k,
+      view: v,
+      botMeta,
+      theme: appearanceState.keyTheme,
+      highContrast: appearanceState.highContrast,
+      spin,
+      hint: activeHint,
+    });
     emitSvgIfChanged(`pane:${k}`, svg);
   }
 }
 
 function repaintInfoKeys(): void {
-  const now = Date.now();
-  const t = driftClock(now, 2);
   const o = deck.overview();
-
-  const attModel =
-    o.mode === 'down' || o.unsupported || o.badResponse
-      ? { ...statusInfo(o), heading: 'ATTENTION' }
-      : attentionInfo(o.urgent, o.topState, o.offDeck, {
-          tier: o.attentionTier,
-          finished: o.finished,
-          finishedOffDeck: o.finishedOffDeck,
-        });
+  const orcaDown = o.mode === 'down' || o.unsupported || o.badResponse;
 
   emitSvgIfChanged(
     'attention',
-    renderInfoKey(attModel, {
-      ...renderOptionsBase(),
-      drift: { t, seed: driftSeed('attention') },
-    }),
+    renderMxAttentionKey(
+      o.urgent,
+      o.finished,
+      orcaDown,
+      appearanceState.keyTheme,
+      appearanceState.highContrast,
+    ),
   );
 
   const statusModel = doctorInfo(runChecks(doctorFacts()), {
@@ -415,16 +404,12 @@ function repaintInfoKeys(): void {
 
   emitSvgIfChanged(
     'status',
-    renderInfoKey(statusModel, {
-      ...renderOptionsBase(),
-      drift: { t, seed: driftSeed('status') },
-    }),
+    renderMxStatusKey(statusModel, appearanceState.keyTheme, appearanceState.highContrast),
   );
 }
 
 function isAnimating(): boolean {
   if (hints.size > 0) return true;
-  if (appearanceState.keyTheme === KeyTheme.Jewel) return true;
   for (const slot of ALL_SLOTS) {
     if (views.get(slot)?.state === 'working') return true;
   }
@@ -447,6 +432,7 @@ function refreshAll(): Promise<void> {
         for (const [id, v] of nextViews) views.set(id, v);
         repaintPaneKeys();
         repaintInfoKeys();
+        folderController.tick(spin);
       } while (refreshAgain);
     } catch (e) {
       logFailure('refresh')(e);
@@ -656,8 +642,30 @@ async function handlePaneTap(key: number): Promise<void> {
   void refreshAll();
 }
 
-async function handleCommand(msg: { type?: string; key?: string }): Promise<void> {
+const folderController = new BotFolderController(orcaWithBots, {
+  emitImage: emitSvgIfChanged,
+  emitLayout: (actions) => emit({ type: 'folderLayout', actions }),
+  emitClose: () => emit({ type: 'folderClose' }),
+  raiseOrca: raise,
+  refreshOrca: refreshAll,
+  getTheme: () => appearanceState,
+  log: (m) => log.info(m),
+});
+
+async function handleCommand(msg: { type?: string; key?: string; action?: string }): Promise<void> {
   switch (msg.type) {
+    case 'folderActivate': {
+      folderController.onActivate();
+      return;
+    }
+    case 'folderDeactivate': {
+      folderController.onDeactivate();
+      return;
+    }
+    case 'folderTap': {
+      if (msg.action) await folderController.onTap(msg.action);
+      return;
+    }
     case 'keyDown': {
       const m = /^pane:(\d+)$/.exec(msg.key ?? '');
       if (!m) return;
@@ -802,6 +810,7 @@ async function main(): Promise<void> {
   setInterval(() => {
     tick++;
     if (isAnimating()) repaintPaneKeys();
+    folderController.tick(spin);
   }, 250);
   setInterval(() => {
     repaintInfoKeys();

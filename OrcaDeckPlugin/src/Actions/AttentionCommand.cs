@@ -14,6 +14,7 @@ namespace Loupedeck.OrcaDeckPlugin.Actions
                 description: "Shows panes needing attention; press to jump to the next one",
                 groupName: "Overview")
         {
+            this.IsWidget = true;
         }
 
         protected override Boolean OnLoad()
@@ -50,6 +51,6 @@ namespace Loupedeck.OrcaDeckPlugin.Actions
             String.Empty;
 
         protected override BitmapImage GetCommandImage(String actionParameter, PluginImageSize imageSize) =>
-            this._backend?.GetImage("attention") ?? FallbackSvgs.InfoPlaceholder("ATTENTION", "Starting...", "#EBCB8B");
+            this._backend?.GetImage("attention", imageSize) ?? FallbackSvgs.InfoPlaceholder("ATTENTION", "Starting...", "#EBCB8B", imageSize);
     }
 }

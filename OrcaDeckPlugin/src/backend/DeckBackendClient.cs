@@ -13,7 +13,8 @@ namespace Loupedeck.OrcaDeckPlugin.Backend
 
     public sealed class DeckBackendClient : IDisposable
     {
-        private readonly ConcurrentDictionary<String, BitmapImage> _images = new(StringComparer.Ordinal);
+        private readonly ConcurrentDictionary<String, BitmapImage> _svgImages = new(StringComparer.Ordinal);
+        private readonly ConcurrentDictionary<(String Key, PluginImageSize Size), BitmapImage> _renderedImages = new();
         private readonly SemaphoreSlim _writeLock = new(1, 1);
         private readonly CancellationTokenSource _cts = new();
         private readonly Object _procLock = new();
@@ -26,9 +27,15 @@ namespace Loupedeck.OrcaDeckPlugin.Backend
 
         public Boolean HighContrast { get; private set; }
 
+        public String[] FolderActions { get; private set; } = new[] { "exit" };
+
         public event Action<String> ImageUpdated;
 
         public event Action AppearanceUpdated;
+
+        public event Action FolderLayoutChanged;
+
+        public event Action FolderCloseRequested;
 
         public void Start()
         {
@@ -40,8 +47,39 @@ namespace Loupedeck.OrcaDeckPlugin.Backend
             this._supervisorTask = Task.Run(() => this.SuperviseLoopAsync(this._cts.Token));
         }
 
-        public BitmapImage GetImage(String key) =>
-            this._images.TryGetValue(key, out var image) ? image : null;
+        public BitmapImage GetImage(String key, PluginImageSize imageSize)
+        {
+            if (this._renderedImages.TryGetValue((key, imageSize), out var cached))
+            {
+                return cached;
+            }
+
+            if (!this._svgImages.TryGetValue(key, out var svgImage) || svgImage == null)
+            {
+                return null;
+            }
+
+            var rendered = RasterizeFullBleed(svgImage, imageSize);
+            if (rendered != null)
+            {
+                this._renderedImages[(key, imageSize)] = rendered;
+            }
+
+            return rendered;
+        }
+
+        internal static BitmapImage RasterizeFullBleed(BitmapImage svgImage, PluginImageSize imageSize)
+        {
+            if (svgImage == null)
+            {
+                return null;
+            }
+
+            using var bb = new BitmapBuilder(imageSize);
+            bb.Clear(BitmapColor.Black);
+            bb.DrawImage(svgImage, 0, 0, bb.Width, bb.Height);
+            return bb.ToImage();
+        }
 
         public void SendKeyDown(String key) => this.SendFireAndForget(new { type = "keyDown", key });
 
@@ -54,6 +92,12 @@ namespace Loupedeck.OrcaDeckPlugin.Backend
         public void SendCycleTheme() => this.SendFireAndForget(new { type = "cycleTheme" });
 
         public void SendToggleHighContrast() => this.SendFireAndForget(new { type = "toggleHighContrast" });
+
+        public void SendFolderActivate() => this.SendFireAndForget(new { type = "folderActivate" });
+
+        public void SendFolderDeactivate() => this.SendFireAndForget(new { type = "folderDeactivate" });
+
+        public void SendFolderTap(String action) => this.SendFireAndForget(new { type = "folderTap", action });
 
         private void SendFireAndForget(Object payload)
         {
@@ -309,7 +353,12 @@ namespace Loupedeck.OrcaDeckPlugin.Backend
 
                         if (BitmapImage.TryCreateFromSvg(svg, out var img) && img != null)
                         {
-                            this._images[key] = img;
+                            this._svgImages[key] = img;
+                            foreach (var cacheKey in this._renderedImages.Keys.Where(k => k.Key == key).ToArray())
+                            {
+                                this._renderedImages.TryRemove(cacheKey, out _);
+                            }
+
                             this.ImageUpdated?.Invoke(key);
                         }
                         else
@@ -317,6 +366,25 @@ namespace Loupedeck.OrcaDeckPlugin.Backend
                             PluginLog.Warning($"Failed to parse SVG image for key '{key}'");
                         }
 
+                        break;
+                    }
+                    case "folderLayout":
+                    {
+                        if (root.TryGetProperty("actions", out var actionsProp) && actionsProp.ValueKind == JsonValueKind.Array)
+                        {
+                            this.FolderActions = actionsProp
+                                .EnumerateArray()
+                                .Select(el => el.GetString())
+                                .Where(s => !String.IsNullOrEmpty(s))
+                                .ToArray();
+                            this.FolderLayoutChanged?.Invoke();
+                        }
+
+                        break;
+                    }
+                    case "folderClose":
+                    {
+                        this.FolderCloseRequested?.Invoke();
                         break;
                     }
                     case "appearance":

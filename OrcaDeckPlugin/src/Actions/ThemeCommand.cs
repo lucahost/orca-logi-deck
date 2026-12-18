@@ -11,6 +11,7 @@ namespace Loupedeck.OrcaDeckPlugin.Actions
         public ThemeCommand()
             : base()
         {
+            this.IsWidget = true;
             this.AddParameter("cycle", "Cycle Key Theme", "Controls");
             this.AddParameter("contrast", "Toggle High Contrast", "Controls");
         }
@@ -58,18 +59,18 @@ namespace Loupedeck.OrcaDeckPlugin.Actions
             if (actionParameter == "contrast")
             {
                 var on = this._backend?.HighContrast == true;
-                return FallbackSvgs.InfoPlaceholder("CONTRAST", on ? "High" : "Normal", on ? "#A3BE8C" : "#6B7280");
+                return FallbackSvgs.InfoPlaceholder("CONTRAST", on ? "High" : "Normal", on ? "#34D399" : "#94A3B8", imageSize);
             }
 
             var theme = this._backend?.KeyTheme ?? "graphite";
             var label = Char.ToUpperInvariant(theme[0]) + theme.Substring(1);
             var accent = theme switch
             {
-                "jewel" => "#B48EAD",
-                "classic" => "#88C0D0",
+                "jewel" => "#C084FC",
+                "classic" => "#38BDF8",
                 _ => "#94A3B8",
             };
-            return FallbackSvgs.InfoPlaceholder("THEME", label, accent);
+            return FallbackSvgs.InfoPlaceholder("THEME", label, accent, imageSize);
         }
     }
 }

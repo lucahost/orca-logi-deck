@@ -12,6 +12,7 @@ namespace Loupedeck.OrcaDeckPlugin.Actions
         public PaneSlotCommand()
             : base()
         {
+            this.IsWidget = true;
             for (var i = 1; i <= KeyCount; i++)
             {
                 var param = i.ToString();
@@ -84,7 +85,7 @@ namespace Loupedeck.OrcaDeckPlugin.Actions
         protected override BitmapImage GetCommandImage(String actionParameter, PluginImageSize imageSize)
         {
             var key = $"pane:{actionParameter}";
-            return this._backend?.GetImage(key) ?? FallbackSvgs.PanePlaceholder(actionParameter ?? "?");
+            return this._backend?.GetImage(key, imageSize) ?? FallbackSvgs.PanePlaceholder(actionParameter ?? "?", imageSize);
         }
     }
 }
